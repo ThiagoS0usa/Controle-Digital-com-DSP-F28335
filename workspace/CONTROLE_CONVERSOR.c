@@ -30,6 +30,14 @@ __interrupt void cpu_timer2_isr(void);
 Uint32 LoopCount, ConversionCount, var, inicial_time, WakeCount = 0, deon = 0;
 float tensao, corrente, erro, kiL=0.1540f, kVc= 0.0129f, kerro= 0.0161f, CTE_K;
 float duty = 0.5, duty_teste = 0.55, ref = 16.0f, integrando = 0;
+float erro_comp = 0, duty_comp = 0;
+
+
+//CONFIG CONTROLADOR//
+#define A1   1.0000000f
+#define B0   0.0211173f
+#define B1   0.0193373f
+//CONFIG CONTROLADOR//
 
 Uint16 periodo = 20, dutyfine = 1, liga_controle = 4, ser = 1, SendChar = 0, testar = 0;//testar botão
 Uint16 sdata, rdata, ErrorCount, ReceivedChar, tempo_exe, sinal;
@@ -45,7 +53,7 @@ DT dtc = {.tempo=149000000UL,.to=false};
 extern Uint16 num_pontos,num_canais,automatico,source_trigger,trigger,borda_descida,inicializar,falha_aloc;
 extern void plot();
 extern enum Etapas etapa;
-enum EtapasControle {malhaAberta, SFRA, SFRA_MF,confParametros, malhaFechada, SFRA_K} acionamento = SFRA_K;
+enum EtapasControle {malhaAberta, SFRA, SFRA_MF,confParametros, malhaFechada, SFRA_K, SFRA_compPI} acionamento = SFRA_K;
 main() {
 
 	RT(&dt1);	RT(&dt2);
@@ -88,7 +96,7 @@ __interrupt void adc_isr(void) { // a cada término de uma sequência, que é in
 	static uint16_t ver_filtro;
 	ver_filtro = (Uint16)100*filtrado;
 	if (filtrado > 22.0f){
-		acionamento = SFRA_K;
+		acionamento = SFRA_compPI;
 		duty = 0.0f;
 		EPwm1Regs.CMPA.half.CMPA = (Uint16) (duty * (long) (BOOST_PWM_PERIOD));
 	}
@@ -152,6 +160,25 @@ __interrupt void adc_isr(void) { // a cada término de uma sequência, que é in
 		EPwm1Regs.CMPA.half.CMPA = ((long) (BOOST_PWM_PERIOD)) * duty;//Update PWM value
 		SFRA_F_COLLECT(&duty, &Vout1_Read);//&duty
 		break;
+
+	case SFRA_compPI:
+	{   if (BP(&bot1)) if (refde > 0.81f) refde = 0.8f; else refde = 0.83f;
+	    Vout1_Read = (float32) (AdcMirror.ADCRESULT0)/(4096.0f); //valor em P.U //
+	    float ref = SFRA_F_INJECT(refde); //esta função não altera o seu parâmetro de entrada
+	    static Uint16 refe;
+	    refe = (Uint16) (ref * 5000);
+
+	    erro = ref - Vout1_Read;
+	    duty = (A1 * duty_comp) + (B0 * erro) + (B1 * erro_comp);
+
+	    //REFRESH
+	    erro_comp = erro;
+	    duty_comp = duty;
+
+	    EPwm1Regs.CMPA.half.CMPA = ((long) (BOOST_PWM_PERIOD)) * duty; //Update PWM value
+	    SFRA_F_COLLECT(&duty, &Vout1_Read);//&duty
+	    break;
+	}
 
 	case confParametros: //ajustar os parametros
 		duty = 0; integrando = 0;
