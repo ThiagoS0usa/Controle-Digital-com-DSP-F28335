@@ -24,5 +24,5 @@ O arquivo contém 5 controladores diferentes. Iremos utilizar os 2 primeiros por
 
 ### Por Software
 
-<img src="https://github.com/ThiagoS0usa/Controle-Digital-com-DSP-F28335/blob/671f43f66feb31ddd38f730bc84455dba6d908fe/Testes/Teste3/img/SFRAcomCOMP2.png" alt="Esquemática" width="1000">
+<img src="https://github.com/ThiagoS0usa/Controle-Digital-com-DSP-F28335/blob/f4cfa5c3f713ce0e54842fe5f1f5771ffd77db9f/Testes/Teste3/img/SFRAcomCOMP2.png" alt="Esquemática" width="1000">
 
